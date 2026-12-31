@@ -26,6 +26,7 @@ if (($ARGV[1] eq "intersect") ||
     print STDERR "Usage: setwise [-i] <input-A> <intersect|union|except> <input-B>\n";
     print STDERR "       Each input must be either a file or '-' for STDIN.\n";
     print STDERR "       -i designates case-insensitive matching.\n";
+    sys.exit(1)
 }
 
 open(SET_A, "<$ARGV[0]") or die "Couldn't open <input-A> <$ARGV[0]>: $!";
@@ -38,39 +39,26 @@ if (defined $ARGV[2])
     $fp2 = \*STDIN;
 }
 
+$aeol = getEOL(SET_A);
 foreach my $line (<SET_A>)
 {
+    $line =~ s/[\r\n]+$//;
     if ($case) {
         $HASH1{lc($line)} = $line;
     } else {
         $HASH1{$line} = $line;
     }
-    if ($aeol eq "") {
-        if ($line =~ /\r\n$/) {
-            $aeol = "DOS CR/LF";
-        } elsif ($line =~ /\n$/) {
-            $aeol = "Unix LF";
-        } else {
-            $aeol = "Unknown";
-        }
-    }
 }
 
+$beol = getEOL($fp2);
 foreach my $line (<$fp2>)
 {
+    $line =~ s/[\r\n]+$//;
+    chomp $line; chomp $line;
     if ($case) {
         $HASH2{lc($line)} = $line;
     } else {
         $HASH2{$line} = $line;
-    }
-    if ($beol eq "") {
-        if ($line =~ /\r\n$/) {
-            $beol = "DOS CR/LF";
-        } elsif ($line =~ /\n$/) {
-            $beol = "Unix LF";
-        } else {
-            $beol = "Unknown";
-        }
     }
 }
 
@@ -78,18 +66,39 @@ close(SET_A);
 close(SET_B);
 
 if ($aeol ne $beol) {
-    print STDERR "Warning: Line endings ($aeol, $beol) do not match!\n";
+    print STDERR ("Warning: Line endings (",
+        $aeol eq "\r\n" ? "MS-DOS CR/LF" : "Unix/Linux LF",
+        ", ",
+        $beol eq "\r\n" ? "MS-DOS CR/LF" : "Unix/Linux LF",
+        ") do not match!\nOutputting Unix/Linux LF\n");
+    # If the two differ, we default to Unix/Linux
+    $aeol = "\n";
 }
 
 &$action();
 
-foreach my $key (sort keys %HASH1) { print $HASH1{$key}; }
+foreach my $key (sort keys %HASH1) { print $HASH1{$key}, $aeol; }
 
 exit;
 
 ##
 ## $action subroutines below here
 ##
+sub getEOL 
+{
+    my ($fp) = @_;
+    my $line = <$fp>;
+    seek($fp, 0, 0);
+
+    if ($line =~ /\r\n$/) {
+        return "\r\n";
+    } elsif ($line =~ /\n$/) {
+        return "\n";
+    }
+    # We default to Unix if NOS
+    return "\n";
+}
+
 sub except 
 {
 	foreach my $key (keys %HASH1)
