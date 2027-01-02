@@ -26,7 +26,7 @@ if (($ARGV[1] eq "intersect") ||
     print STDERR "Usage: setwise [-i] <input-A> <intersect|union|except> <input-B>\n";
     print STDERR "       Each input must be either a file or '-' for STDIN.\n";
     print STDERR "       -i designates case-insensitive matching.\n";
-    sys.exit(1)
+    exit 1;
 }
 
 open(SET_A, "<$ARGV[0]") or die "Couldn't open <input-A> <$ARGV[0]>: $!";
