@@ -54,7 +54,6 @@ $beol = getEOL($fp2);
 foreach my $line (<$fp2>)
 {
     $line =~ s/[\r\n]+$//;
-    chomp $line; chomp $line;
     if ($case) {
         $HASH2{lc($line)} = $line;
     } else {
